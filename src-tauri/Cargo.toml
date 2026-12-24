@@ -1,0 +1,14 @@
+[package]
+name = "bst-automation"
+version = "0.2.0"
+description = "BST Automation desktop application"
+authors = ["BST Automation"]
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde_json = "1"
