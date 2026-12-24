@@ -71,9 +71,19 @@ fn setup(app: AppHandle, running: State<Running>) -> Result<i32, String> {
 }
 
 #[tauri::command(async)]
-fn run_case(app: AppHandle, running: State<Running>, case: u8, pkg: String, serial: String, manager: String, manager_pkg: String, stamp: String) -> Result<i32, String> {
+fn run_case(app: AppHandle, running: State<Running>, case: u8, pkg: String, serial: String, manager: String, manager_pkg: String, stamp: String, apk: Option<String>) -> Result<i32, String> {
     let safe = |s: &str| !s.is_empty() && !s.starts_with('.') && s.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_');
     if !safe(&pkg) || !safe(&stamp) || ![1, 2, 3, 5, 7].contains(&case) { return Err("Input tidak valid.".into()); }
+    let local_apk = match apk.filter(|p| !p.trim().is_empty()) {
+        Some(p) => {
+            if case != 5 { return Err("APK lokal hanya didukung untuk Case 5.".into()); }
+            let path = fs::canonicalize(&p).map_err(|_| "File APK tidak ditemukan.".to_string())?;
+            let ext = path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase());
+            if !path.is_file() || ext.as_deref() != Some("apk") { return Err("Case 5 lokal hanya mendukung file .apk.".into()); }
+            Some(path)
+        }
+        None => None,
+    };
     let dir = home(&app)?.join("results").join(&pkg).join(format!("{stamp}_case{case}"));
     fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     let manual = case <= 3 && (manager.starts_with("KernelSU") || manager == "APatch");
@@ -81,7 +91,9 @@ fn run_case(app: AppHandle, running: State<Running>, case: u8, pkg: String, seri
     c.env("SCENARIOS", case.to_string()).env("CASE_NAME", format!("case{case}")).env("TARGET_PKG", &pkg)
         .env("BST_SERIAL", &serial).env("DEV_SERIAL", &serial).env("DEV_NAME", &serial)
         .env("ROOT_MANAGER", &manager).env("RECORD", "1").env("RECORDINGS_DIR", &dir)
-        .env("REBOOT", "1").env("REOPEN", "0").env("APK_SOURCE", "auto").env("DELETE_DEVICE_COPY", "0").env("ASSUME_YES", "1");
+        .env("REBOOT", "1").env("REOPEN", "0").env("APK_SOURCE", if local_apk.is_some() { "manual" } else { "auto" })
+        .env("DELETE_DEVICE_COPY", "0").env("ASSUME_YES", "1");
+    if let Some(path) = &local_apk { c.env("APK", path); }
     if manager.starts_with("Magisk") || manager.starts_with("Kitsune") { c.env("MAGISK_PKG", &manager_pkg); }
     let meta = dir.join("session.json");
     let mut s = json!({"pkg": pkg, "case": case, "time": stamp, "device": serial, "manager": manager, "manual": manual, "status": "running", "verdict": "", "note": ""});

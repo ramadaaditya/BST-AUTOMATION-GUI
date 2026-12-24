@@ -84,11 +84,14 @@ function App(){
   const setup=()=>{setPage('Execution');guard('Setting up environment…',async()=>{
     const code=await invoke<number>('setup');if(code!==0)throw `Setup failed (exit ${code})`
     setStatus(await bridge<Status>('status'))})}
+  const localApk=caseId===5&&apk&&apk.package===pkg?apk:null
+  const localApkOk=!!localApk&&/\.apk$/i.test(localApk.path)
   const missing=!status?.env?'Set up environment first':!device?'Connect a device':!caseId?'Scenario coming soon'
-    :!pkg?'Select target app':!packages.includes(pkg)?'Target is not installed':(caseId===5||caseId===7)&&!device.mt?'MT Manager required'
+    :!pkg?'Select target app':localApk&&!localApkOk?'Case 5 lokal hanya mendukung .apk'
+    :!localApkOk&&!packages.includes(pkg)?'Target is not installed':((caseId===5&&!localApkOk)||caseId===7)&&!device.mt?'MT Manager required'
     :scenario==='root'&&!manager?'No root manager detected':''
   const start=()=>{setPage('Execution');guard('Running case…',async()=>{
-    const code=await invoke<number>('run_case',{case:caseId,pkg,serial,manager:manager?.name??'',managerPkg:manager?.package??'',stamp:stamp()})
+    const code=await invoke<number>('run_case',{case:caseId,pkg,serial,manager:manager?.name??'',managerPkg:manager?.package??'',stamp:stamp(),apk:localApkOk?localApk!.path:null})
     await loadHistory();if(code!==0)throw `Run did not complete (exit ${code})`
     setPage('History')})}
   const stop=()=>invoke('stop')

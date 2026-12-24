@@ -19,6 +19,7 @@ Buka Setup → Setup environment, sambungkan device (USB debugging aktif, layar 
 - UI awal dipertahankan. Device, APK, run/stop, log, riwayat, penilaian, dan setup sudah nyata; Projects, preset, modul, opsi evidence, dan preview masih tampilan saja.
 - Backend Tauri (src-tauri/src/main.rs) menjalankan engine, streaming log, Stop, dan menyimpan sesi.
 - Drag and drop APK/APKS, install, dan uninstall lalu install ulang (dengan konfirmasi).
+- Case 5 memakai APK lokal hasil drag/drop bila tersedia (`APK_SOURCE=manual`, `APK=<path>`), tanpa ekstraksi MT Manager; target tidak harus sudah terinstal dan MT hanya diperlukan bila tidak ada APK lokal.
 - Status eksekusi (completed/failed/stopped) dipisah dari penilaian tester.
 - Title bar overlay dihapus; plugin dialog ditambahkan.
 
